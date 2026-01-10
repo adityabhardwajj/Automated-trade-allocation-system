@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Employees - Trade Allocation System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Employee Registry</h2>
+    <button class="btn btn-primary" onclick="refreshEmployees()">Refresh</button>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped" id="employeesTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Templates</th>
+                        <th>Available</th>
+                        <th>Current Load</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in employees %}
+                    <tr>
+                        <td>{{ emp.id }}</td>
+                        <td>{{ emp.name }}</td>
+                        <td>{{ emp.role }}</td>
+                        <td>{{ emp.templates | join(', ') }}</td>
+                        <td>
+                            <span class="badge {% if emp.available %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ 'Yes' if emp.available else 'No' }}
+                            </span>
+                        </td>
+                        <td>{{ emp.load }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function refreshEmployees() {
+    location.reload();
+}
+</script>
+{% endblock %}

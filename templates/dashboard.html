@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Trade Allocation System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h5 class="card-title">Total Trades</h5>
+                <h2>{{ total_trades }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <h5 class="card-title">Assigned</h5>
+                <h2>{{ assigned }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <h5 class="card-title">Exceptions</h5>
+                <h2>{{ exceptions }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Allocation Overview</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="allocationChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Employee Workload</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="workloadChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5>Recent Activity</h5>
+    </div>
+    <div class="card-body">
+        <div id="activity-log">
+            <!-- Activity log will be loaded here -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Allocation Chart
+    const ctx1 = document.getElementById('allocationChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'doughnut',
+        data: {
+            labels: ['Assigned', 'Exceptions', 'Pending'],
+            datasets: [{
+                data: [{{ assigned }}, {{ exceptions }}, {{ total_trades - assigned - exceptions }}],
+                backgroundColor: ['#28a745', '#ffc107', '#6c757d']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                }
+            }
+        }
+    });
+
+    // Workload Chart
+    const ctx2 = document.getElementById('workloadChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: {{ employee_names | tojson }},
+            datasets: [{
+                label: 'Active Trades',
+                data: {{ employee_loads | tojson }},
+                backgroundColor: '#007bff'
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // Load activity log
+    fetch('/api/activity')
+        .then(response => response.json())
+        .then(data => {
+            const logDiv = document.getElementById('activity-log');
+            logDiv.innerHTML = data.activities.map(activity => `<p>${activity}</p>`).join('');
+        });
+});
+</script>
+{% endblock %}

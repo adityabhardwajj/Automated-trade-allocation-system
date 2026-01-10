@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Trades - Trade Allocation System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>All Trades</h2>
+    <button class="btn btn-primary" onclick="refreshTrades()">Refresh</button>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped" id="tradesTable">
+                <thead>
+                    <tr>
+                        <th>Trade ID</th>
+                        <th>Template</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Assigned Employee</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for trade in trades %}
+                    <tr>
+                        <td>{{ trade.Trade_ID }}</td>
+                        <td>{{ trade.Template }}</td>
+                        <td>{{ trade.Role }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if trade.Status == 'Assigned' %}bg-success
+                                {% elif trade.Status == 'Exception' %}bg-danger
+                                {% else %}bg-warning{% endif %}">
+                                {{ trade.Status }}
+                            </span>
+                        </td>
+                        <td>{{ trade.Assigned_Employee or 'N/A' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function refreshTrades() {
+    location.reload();
+}
+</script>
+{% endblock %}

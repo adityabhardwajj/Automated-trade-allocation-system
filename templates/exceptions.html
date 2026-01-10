@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Exceptions - Trade Allocation System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Exception Queue</h2>
+    <button class="btn btn-primary" onclick="refreshExceptions()">Refresh</button>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped" id="exceptionsTable">
+                <thead>
+                    <tr>
+                        <th>Trade ID</th>
+                        <th>Template</th>
+                        <th>Role</th>
+                        <th>Assign to Employee</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for trade in exceptions %}
+                    <tr>
+                        <td>{{ trade.Trade_ID }}</td>
+                        <td>{{ trade.Template }}</td>
+                        <td>{{ trade.Role }}</td>
+                        <td>
+                            <select class="form-select" id="emp-select-{{ trade.Trade_ID }}">
+                                <option value="">Select Employee</option>
+                                {% for emp in eligible_employees[trade.Trade_ID] %}
+                                <option value="{{ emp.id }}">{{ emp.name }} ({{ emp.role }})</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td>
+                            <button class="btn btn-success btn-sm" onclick="assignTrade({{ trade.Trade_ID }})">Assign</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function refreshExceptions() {
+    location.reload();
+}
+
+function assignTrade(tradeId) {
+    const empId = document.getElementById(`emp-select-${tradeId}`).value;
+    if (!empId) {
+        alert('Please select an employee');
+        return;
+    }
+    fetch('/api/assign', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ trade_id: tradeId, emp_id: empId })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Trade assigned successfully');
+            location.reload();
+        } else {
+            alert('Error assigning trade');
+        }
+    });
+}
+</script>
+{% endblock %}

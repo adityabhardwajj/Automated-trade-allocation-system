@@ -68,34 +68,75 @@ def save_results():
     df.to_excel('allocated_trades.xlsx', index=False)
     print("Results saved to allocated_trades.xlsx")
 
-from flask import Flask, render_template_string
+from flask import Flask, render_template, request, jsonify
+import os
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder='templates')
+
+def get_eligible_employees_for_trade(trade):
+    return [emp for emp in employees if emp['available'] and emp['role'] == trade['Role'] and trade['Template'] in emp['templates']]
 
 @app.route('/')
 def dashboard():
     total_trades = len(trades)
     assigned = sum(1 for t in trades if t['Status'] == 'Assigned')
     exceptions = sum(1 for t in trades if t['Status'] == 'Exception')
-    html = f"""
-    <h1>Manager Dashboard</h1>
-    <p>Total Trades: {total_trades}</p>
-    <p>Assigned: {assigned}</p>
-    <p>Exceptions: {exceptions}</p>
-    <h2>Employee Workload</h2>
-    <ul>
-    {"".join(f"<li>{emp['name']} ({emp['role']}): {emp['load']} active trades</li>" for emp in employees)}
-    </ul>
-    <h2>Exception Queue</h2>
-    <ul>
-    {"".join(f"<li>Trade {t['Trade_ID']}: {t['Template']} - {t['Role']}</li>" for t in trades if t['Status'] == 'Exception')}
-    </ul>
-    """
-    return render_template_string(html)
+    employee_names = [emp['name'] for emp in employees]
+    employee_loads = [emp['load'] for emp in employees]
+    return render_template('dashboard.html', 
+                         total_trades=total_trades, 
+                         assigned=assigned, 
+                         exceptions=exceptions,
+                         employee_names=employee_names,
+                         employee_loads=employee_loads)
+
+@app.route('/trades')
+def view_trades():
+    return render_template('trades.html', trades=trades)
+
+@app.route('/employees')
+def view_employees():
+    return render_template('employees.html', employees=employees)
+
+@app.route('/exceptions')
+def view_exceptions():
+    exceptions_list = [t for t in trades if t['Status'] == 'Exception']
+    eligible_employees = {t['Trade_ID']: get_eligible_employees_for_trade(t) for t in exceptions_list}
+    return render_template('exceptions.html', exceptions=exceptions_list, eligible_employees=eligible_employees)
+
+@app.route('/api/activity')
+def get_activity():
+    activities = []
+    if os.path.exists('allocation_audit.log'):
+        with open('allocation_audit.log', 'r') as f:
+            lines = f.readlines()[-10:]  # Last 10 activities
+            activities = [line.strip() for line in lines]
+    return jsonify({'activities': activities})
+
+@app.route('/api/assign', methods=['POST'])
+def assign_trade():
+    data = request.get_json()
+    trade_id = data['trade_id']
+    emp_id = data['emp_id']
+    
+    trade = next((t for t in trades if t['Trade_ID'] == trade_id), None)
+    emp = next((e for e in employees if e['id'] == emp_id), None)
+    
+    if trade and emp and trade['Status'] == 'Exception':
+        trade['Status'] = 'Assigned'
+        trade['Assigned_Employee'] = emp_id
+        emp['load'] += 1
+        logging.info(f"Trade {trade_id} manually assigned to Employee {emp_id} ({emp['name']})")
+        # Update the Excel file
+        df = pd.DataFrame(trades)
+        df.to_excel('allocated_trades.xlsx', index=False)
+        return jsonify({'success': True})
+    return jsonify({'success': False})
 
 if __name__ == "__main__":
     allocate_trades()
     generate_dashboard()
     save_results()
     print("Starting dashboard on http://127.0.0.1:5000/")
+    app.run(debug=True)
     app.run(debug=True)
